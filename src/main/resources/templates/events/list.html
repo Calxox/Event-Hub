@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}" lang="en">
+  <section layout:fragment="content" class="eh-container eh-main">
+
+    <!-- Page header -->
+    <header style="margin-bottom:10px;">
+      <h1 class="page-title">All Events</h1>
+      <p class="page-subtitle">Browse everything happening on campus</p>
+    </header>
+
+    <!-- Filters Card -->
+    <div class="filters-card">
+      <div class="filters-grid">
+
+        <div class="f-group" style="grid-column: span 2;">
+          <label for="eventSearch" class="f-label">Search</label>
+          <input id="eventSearch" class="input" type="search"
+                 placeholder="Search by name, description or organizer…"
+                 aria-label="Search events">
+        </div>
+
+        <div class="f-group">
+          <label for="organizerFilter" class="f-label">Organizer</label>
+          <input id="organizerFilter" class="input" type="text"
+                 placeholder="e.g. AI Society" aria-label="Filter by organizer">
+        </div>
+
+        <div class="f-group">
+          <label for="dateFrom" class="f-label">From</label>
+          <input id="dateFrom" class="input" type="date" aria-label="From date">
+        </div>
+
+        <div class="f-group">
+          <label for="dateTo" class="f-label">To</label>
+          <input id="dateTo" class="input" type="date" aria-label="To date">
+        </div>
+
+        <div class="f-group">
+          <label for="sortSelect" class="f-label">Sort</label>
+          <select id="sortSelect" class="input" aria-label="Sort events">
+            <option value="dateDesc">Newest → Oldest</option>
+            <option value="dateAsc">Oldest → Newest</option>
+            <option value="titleAsc">Title A → Z</option>
+            <option value="titleDesc">Title Z → A</option>
+            <option value="orgAsc">Organizer A → Z</option>
+            <option value="orgDesc">Organizer Z → A</option>
+          </select>
+        </div>
+
+        <div class="filters-actions">
+          <button id="clearFilters" class="btn btn-outline" type="button"><strong>Clear</strong></button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div class="event-grid">
+      <div th:each="event : ${events}"
+           class="event-card"
+           th:attr="data-title=${#strings.toLowerCase(event.eventName)},
+                    data-meta=${event.organizer},
+                    data-date=${event.dateStarting != null ? #temporals.format(event.dateStarting.toLocalDate(),'yyyy-MM-dd') : ''}">
+
+        <div class="event-header">
+          <h2 th:text="${#strings.abbreviate(event.eventName, 12)}">Event Title</h2>
+            <span class="event-date"th:text="${#temporals.format(event.dateStarting.toLocalDate(), 'dd MMM yyyy')} + ' ' + ${#temporals.format(event.timeStarting.toLocalTime(), 'HH:mm')}">12 Oct 2025 14:30</span>
+          <span class="event-date"
+                th:text="${event.dateStarting != null ? #temporals.format(event.dateCreated.toLocalDate(), 'dd MMM yyyy') : 'TBA'}">
+            12 Oct 2025
+          </span>
+        </div>
+
+        <p class="event-desc" th:text="${#strings.abbreviate(event.eventDescription, 30)}">Short event description goes here.</p>
+
+        <p class="event-organizer">
+          <strong>Organizer:</strong> <span th:text="${event.organizer}">Organizer</span>
+        </p>
+
+        <a th:href="@{/events/eventdetails={id}(id=${event.id})}" class="event-link">Find out more →</a>
+      </div>
+    </div>
+
+    <!-- Client-side filters & sorting -->
+    <script>
+      (function () {
+        const qs = s => document.querySelector(s);
+        const qsa = s => Array.from(document.querySelectorAll(s));
+
+        const searchInput   = qs('#eventSearch');
+        const organizerInput= qs('#organizerFilter');
+        const fromInput     = qs('#dateFrom');
+        const toInput       = qs('#dateTo');
+        const sortSelect    = qs('#sortSelect');
+        const clearBtn      = qs('#clearFilters');
+
+        const cards = qsa('.event-card');
+
+        // Cache attributes once for speed
+        const cache = cards.map(card => ({
+          el: card,
+          title: (card.dataset.title || '').toLowerCase(),
+          organizer: (card.dataset.meta || '').toLowerCase(),
+          date: card.dataset.date || '' // yyyy-mm-dd or ''
+        }));
+
+        // Debounce
+        let t;
+        const debounce = (fn, d=120) => (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), d); };
+
+        function matchesFilters(item, searchVal, orgVal, from, to) {
+          const textHit = !searchVal ||
+                          item.title.includes(searchVal) ||
+                          item.organizer.includes(searchVal);
+
+          const orgHit = !orgVal || item.organizer.includes(orgVal);
+
+          const d = item.date;
+          const dateHit = !d || ((!from || d >= from) && (!to || d <= to));
+
+          return textHit && orgHit && dateHit;
+        }
+
+        function sortItems(items, mode) {
+          const by = {
+            dateAsc:  (a,b)=> (a.date || '9999-99-99').localeCompare(b.date || '9999-99-99'),
+            dateDesc: (a,b)=> (b.date || '0000-00-00').localeCompare(a.date || '0000-00-00'),
+            titleAsc: (a,b)=> a.title.localeCompare(b.title),
+            titleDesc:(a,b)=> b.title.localeCompare(a.title),
+            orgAsc:   (a,b)=> a.organizer.localeCompare(b.organizer),
+            orgDesc:  (a,b)=> b.organizer.localeCompare(a.organizer),
+          };
+          items.sort(by[mode] || by.dateDesc);
+        }
+
+        function apply() {
+          const searchVal = (searchInput.value || '').trim().toLowerCase();
+          const orgVal    = (organizerInput.value || '').trim().toLowerCase();
+          const fromVal   = fromInput.value || '';
+          const toVal     = toInput.value || '';
+          const mode      = sortSelect.value;
+
+          const visible = [];
+          cache.forEach(item => {
+            const ok = matchesFilters(item, searchVal, orgVal, fromVal, toVal);
+            item.el.style.display = ok ? '' : 'none';
+            if (ok) visible.push(item);
+          });
+
+          sortItems(visible, mode);
+
+          const grid = document.querySelector('.event-grid');
+          const frag = document.createDocumentFragment();
+          visible.forEach(item => frag.appendChild(item.el));
+          grid.appendChild(frag);
+        }
+
+        const applyDebounced = debounce(apply, 120);
+
+        ['input','change'].forEach(evt => {
+          searchInput.addEventListener(evt, applyDebounced);
+          organizerInput.addEventListener(evt, applyDebounced);
+          fromInput.addEventListener(evt, applyDebounced);
+          toInput.addEventListener(evt, applyDebounced);
+          sortSelect.addEventListener(evt, applyDebounced);
+        });
+
+        clearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          organizerInput.value = '';
+          fromInput.value = '';
+          toInput.value = '';
+          sortSelect.value = 'dateDesc';
+          apply();
+        });
+
+        apply();
+      })();
+    </script>
+
+  </section>
+</html>

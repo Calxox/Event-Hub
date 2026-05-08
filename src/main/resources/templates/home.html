@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}" lang="">
+  <section layout:fragment="content">
+    <div class="eh-container">
+
+      <!-- Hero -->
+      <section class="hero-gradient hero-inner">
+        <span class="pill">Campus Events · Clubs · Workshops</span>
+        <h1 class="hero-title">Discover events you’ll actually go to.</h1>
+        <p class="lead">Find, save, and register for uni events. Fast, simple, and built for students.</p>
+        <div class="actions">
+          <a th:href="@{/login}" sec:authorize="isAnonymous()" class="btn btn-primary btn-lg">Get Started</a>
+          <a th:href="@{/events}" sec:authorize="isAuthenticated()" class="btn btn-outline btn-lg">Browse Events</a>
+        </div>
+      </section>
+
+      <!-- Upcoming Events (scrollable tickets) -->
+      <section class="section" sec:authorize="isAuthenticated() && !hasAnyRole('banned','deactivated')">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h2>Upcoming Events</h2>
+          <a th:href="@{/events}" class="eh-link">Find out more →</a>
+        </div>
+
+        <!-- Empty state -->
+        <div th:if="${#lists.isEmpty(events)}" class="card" style="text-align:center">
+          <p>No events yet. Check back soon!</p>
+        </div>
+
+        <!-- Scroll row of event “tickets” -->
+        <div th:if="${!#lists.isEmpty(events)}" class="eh-scroll-row">
+          <div class="eh-event-card" th:each="event : ${events}">
+            <div class="eh-event-card-body">
+              <h3 class="card-title" th:text="${event.eventName}">Event title</h3>
+              <p class="card-body" th:text="${#strings.abbreviate(event.eventDescription, 30)}">
+                Event description
+              </p>
+              <p class="muted" style="font-size:13px;">
+                <span th:text="${#temporals.format(event.dateStarting.toLocalDate(), 'dd MMM yyyy')}">Date</span>
+                · <span th:text="${event.organizer}">Organizer</span>
+              </p>
+              <div style="margin-top:10px;">
+                <a th:href="@{/events/eventdetails={id}(id=${event.id})}" class="btn btn-outline">View Details</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- How it works (numbered, clean) -->
+      <section class="section">
+        <h2 style="text-align:center;margin-bottom:20px;">How it works</h2>
+        <ol class="how-list">
+          <li>
+            <span class="step-badge">1</span>
+            <div class="how-content">
+              <h3>Discover</h3>
+              <p>Browse upcoming events or search to find what interests you.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge">2</span>
+            <div class="how-content">
+              <h3>Save & Review</h3>
+              <p>Add events to your shortlist and check details (time, venue, organiser).</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-badge">3</span>
+            <div class="how-content">
+              <h3>Join In</h3>
+              <p>Head to the event and have fun. RSVP and reminders are coming soon.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- CTA band -->
+      <section class="cta-band" sec:authorize="isAnonymous()">
+        <div class="eh-container cta-inner">
+          <div>
+            <h2>Ready to host or explore?</h2>
+            <p class="muted">Create an account to list events or start RSVPing today.</p>
+          </div>
+          <div class="cta-actions">
+            <a th:href="@{/signup}" class="btn btn-primary">Create Account</a>
+            <a th:href="@{/login}" class="btn btn-outline">I already have one</a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </section>
+</html>

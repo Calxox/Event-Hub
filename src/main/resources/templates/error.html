@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}" lang="en">
+
+<section layout:fragment="content">
+    <div class="eh-container">
+        <div class="login-container">
+            <h2 class="login-title">Oops! Something went wrong.</h2>
+
+            <p class="error-msg">
+                We couldn't process your request.
+            </p>
+
+            <!-- Show status code and message if available -->
+            <p th:if="${status}" class="muted">Error code: <span th:text="${status}"></span></p>
+            <p th:if="${error}" class="muted">Reason: <span th:text="${error}"></span></p>
+            <p th:if="${message}" class="muted">Details: <span th:text="${message}"></span></p>
+
+            <div class="form-actions">
+                <a th:href="@{/}" class="btn btn-primary">Back to Home</a>
+                <a th:href="@{/events}" class="btn btn-outline">Browse Events</a>
+            </div>
+        </div>
+    </div>
+</section>
+</html>

@@ -1,0 +1,29 @@
+<nav th:fragment="navbar" class="eh-navbar" xmlns:sec="http://www.w3.org/1999/xhtml">
+  <div class="eh-container eh-navgrid">
+    <!-- Left: Brand -->
+    <a class="eh-brand" th:href="@{/}">EventHub</a>
+
+    <!-- Center: Primary nav -->
+    <ul class="eh-nav">
+      <li><a th:href="@{/}">Home</a></li>
+      <li><a th:href="@{/events}">Events</a></li>
+        <li><a sec:authorize="isAuthenticated()" th:href="@{/dashboard}">Dashboard</a></li>
+      <li><a th:href="@{/about}">About</a></li>
+    </ul>
+
+    <!-- Right: Auth actions -->
+    <!-- Show signup/login if not logged in -->
+    <div sec:authorize="!isAuthenticated()" class="eh-auth">
+      <a class="btn btn-outline" th:href="@{/signup}">Sign up</a>
+      <a class="btn btn-primary" th:href="@{/login}">Login</a>
+    </div>
+
+    <!-- Show username + logout if logged in -->
+    <div sec:authorize="isAuthenticated()" class="eh-auth" style="display:flex;align-items:center;gap:10px;">
+      <span>Hi, <span sec:authentication="name"></span></span>
+      <form th:action="@{/logout}" method="post" style="margin:0;">
+        <button type="submit" class="btn btn-link">Logout</button>
+      </form>
+    </div>
+  </div>
+</nav>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}" lang="en">
+
+<section layout:fragment="content">
+    <div class="eh-container">
+
+        <!-- Hero / Welcome -->
+        <section class="hero-gradient hero-inner">
+            <span class="pill">Dashboard</span>
+            <h1 class="hero-title">
+                Welcome, <span th:text="${username}">user</span>!
+                <!-- or: <span sec:authentication="name">user</span> -->
+            </h1>
+            <p class="lead">Pick an action below. We’ll redirect you to the right page to create or manage things.</p>
+            <div class="actions">
+                <a th:href="@{/events}" class="btn btn-outline btn-lg">Browse Events</a>
+            </div>
+        </section>
+
+        <section class="section" sec:authorize="isAuthenticated() && hasRole('user')">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <h2>Your Upcoming Events</h2>
+                <a th:href="@{/events}" class="eh-link">RSVP for more events? →</a>
+            </div>
+
+            <!-- Empty state -->
+            <div th:if="${#lists.isEmpty(events)}" class="card" style="text-align:center">
+                <p>No events yet. Check back soon!</p>
+            </div>
+
+            <!-- Scroll row of event “tickets” -->
+            <div th:if="${!#lists.isEmpty(events)}" class="eh-scroll-row">
+                <div class="eh-event-card" th:each="event : ${events}">
+                    <div class="eh-event-card-body">
+                        <h3 class="card-title" th:text="${#strings.abbreviate(event.eventName, 12)}">Event title</h3>
+                        <p class="card-body" th:text="${#strings.abbreviate(event.eventDescription, 30)}">
+                            Event description
+                        </p>
+                        <p class="muted" style="font-size:13px;">
+                            <span th:text="${#temporals.format(event.dateStarting.toLocalDate(), 'dd MMM yyyy')}">Date</span>
+                            · <span th:text="${event.organizer}">Organizer</span>
+                        </p>
+                        <div style="margin-top:10px;">
+                            <a th:href="@{/events/eventdetails={id}(id=${event.id})}" class="btn btn-outline">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <h2>Recommended For You</h2>
+                  <a th:href="@{/events}" class="eh-link">See all events →</a>
+                </div>
+
+                <div th:if="${#lists.isEmpty(suggestions)}" class="card" style="text-align:center">
+                  <p>No suggestions yet — RSVP to a few events to train your recommendations.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(suggestions)}" class="eh-scroll-row">
+                  <div class="eh-event-card" th:each="event : ${suggestions}">
+                    <div class="eh-event-card-body">
+                      <h3 class="card-title" th:text="${event.eventName}">Event title</h3>
+                      <p class="card-body" th:text="${#strings.abbreviate(event.eventDescription, 110)}">Event description</p>
+                      <p class="muted" style="font-size:13px;">
+                        <span th:text="${#temporals.format(event.dateStarting.toLocalDate(), 'dd MMM yyyy')}">Date</span>
+                        · <span th:text="${event.organizer}">Organizer</span>
+                      </p>
+                      <div style="margin-top:10px;">
+                        <a th:href="@{/events/eventdetails={id}(id=${event.id})}" class="btn btn-outline">View Details</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+        </section>
+
+        <!-- Actions as separate cards -->
+        <section class="section">
+            <div class="cards">
+                <!-- ORGANIZER: Create event -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_organizer','organizer')">
+                    <h2 class="card-title">Create Event</h2>
+                    <p class="card-body">List a new event for students to discover.</p>
+                    <a class="btn btn-primary" th:href="@{/dashboard/go(action='createEvent')}">Create event</a>
+                </div>
+
+                <!-- ORGANIZER: Manage my events -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_organizer','organizer')">
+                    <h2 class="card-title">Manage My Events</h2>
+                    <p class="card-body">Edit details, dates, and registrations.</p>
+                    <a class="btn btn-outline" th:href="@{/events/manage}">Manage my events</a>
+                </div>
+
+                <!-- ADMIN: Manage users -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_admin','admin')">
+                    <h2 class="card-title">Admin · Users</h2>
+                    <p class="card-body">Search, view, and manage platform users.</p>
+                    <a class="btn btn-outline" th:href="@{/dashboard/go(action='adminManageUsers')}">Manage users</a>
+                </div>
+
+                <!-- ADMIN: Manage events -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_admin','admin')">
+                    <h2 class="card-title">Admin · Events</h2>
+                    <p class="card-body">Moderate and manage all events.</p>
+                    <a class="btn btn-primary" th:href="@{/dashboard/go(action='adminManageEvents')}">Manage events</a>
+                </div>
+
+                <!-- HADMIN: Manage users -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_hadmin','hadmin')">
+                    <h2 class="card-title">Head Admin · Users</h2>
+                    <p class="card-body">Full user management with elevated powers.</p>
+                    <a class="btn btn-outline" th:href="@{/dashboard/go(action='hadminManageUsers')}">Manage users</a>
+                </div>
+
+                <!-- HADMIN: Manage events -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_hadmin','hadmin')">
+                    <h2 class="card-title">Head Admin · Events</h2>
+                    <p class="card-body">Full event management platform-wide.</p>
+                    <a class="btn btn-outline" th:href="@{/dashboard/go(action='hadminManageEvents')}">Manage events</a>
+                </div>
+
+                <!-- HADMIN: Promote to admin -->
+                <div class="card" sec:authorize="hasAnyAuthority('ROLE_hadmin','hadmin')">
+                    <h2 class="card-title">Promote to Head Admin</h2>
+                    <p class="card-body">Grant the <code>hadmin</code> authority to a user. (WARNING: THIS WILL REMOVE HEAD-ADMIN FROM YOU)</p>
+                    <a class="btn btn-primary" th:href="@{/dashboard/go(action='hadminMakeAdmins')}">Promote</a>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+</section>
+</html>

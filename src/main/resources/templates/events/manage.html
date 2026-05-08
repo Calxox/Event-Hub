@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}" lang="en">
+
+<section layout:fragment="content">
+    <div class="eh-container">
+
+        <section class="hero-gradient hero-inner">
+            <span class="pill">Manage Events</span>
+            <h1 class="hero-title">
+                Hello, <span th:text="${username}">user</span>!
+            </h1>
+            <p class="lead">Here’s a quick overview of all the events you are organizing. You can edit or delete them.</p>
+            <div class="actions">
+                <a th:href="@{/dashboard}" class="btn btn-outline btn-lg">Back to Dashboard</a>
+                <a th:href="@{/dashboard/go(action='createEvent')}" class="btn btn-primary btn-lg" sec:authorize="hasRole('organizer')">Create New Event</a>
+            </div>
+        </section>
+
+        <section class="section" sec:authorize="hasAnyRole('organizer', 'admin', 'hadmin')">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <h2>Your Events</h2>
+            </div>
+
+            <div th:if="${#lists.isEmpty(events)}" class="card" style="text-align:center">
+                <p>You haven’t created any events yet. Click “Create New Event” above to get started!</p>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(events)}" class="eh-scroll-row">
+                <div class="eh-event-card" th:each="event : ${events}">
+                    <div class="eh-event-card-body">
+                        <h3 class="card-title" th:text="${event.eventName}">Event Name</h3>
+                        <p class="card-body" th:text="${#strings.abbreviate(event.eventDescription, 30)}">
+                            Event description
+                        </p>
+                        <p class="muted" style="font-size:13px;">
+                            <span th:text="${#temporals.format(event.dateStarting.toLocalDate(), 'dd MMM yyyy')}">Date</span>
+                            · <span th:text="${event.organizer}">Organizer</span>
+                        </p>
+                        <div style="margin-top:10px; display:flex; gap:8px;">
+                            <a th:href="@{/events/eventdetails={id}(id=${event.id})}" class="btn btn-outline">View</a>
+                            <a th:if="${#authentication.principal != null and #authentication.principal.user.id == event.organizerId}"
+                               th:href="@{/events/edit={id}(id=${event.id})}"
+                               class="btn btn-primary">Edit</a>
+                            <form th:action="@{/events/delete={id}(id=${event.id})}" method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</section>
+</html>

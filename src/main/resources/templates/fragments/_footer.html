@@ -1,0 +1,9 @@
+<footer th:fragment="footer" class="eh-footer">
+    <div class="eh-container">
+      <span>&copy; 
+        <span th:text="${#temporals.format(#temporals.createNow(), 'yyyy')}"></span> 
+        EventHub
+      </span>
+    </div>
+  </footer>
+  
